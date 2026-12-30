@@ -1,0 +1,1 @@
+{ "name": "the-boys-warzone", "version": "1.0.0", "private": true, "main": "servidor.js", "scripts": { "start": "node servidor.js" }, "engines": { "node": ">=18" } }
