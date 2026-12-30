@@ -36,7 +36,7 @@ canvas#gameCanvas{
 /* ---------- Efeitos & Retícula ---------- */
 #hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px #e02020;opacity:0;z-index:2;transition:opacity .08s linear}
 .dmg{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-weight:900;font-size:15px;text-shadow:0 2px 4px #000;display:none;z-index:3;will-change:transform}
-.dmg.hs{color:var(--gold);font-size:21px}
+.dmg{color:#fff;font-size:18px;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 1px #000}.dmg.corpo{color:#ffd43b;font-size:20px}.dmg.hs{color:#ff3b30;font-size:24px}
 #aim,#mark,#dir,#ring,#power{position:fixed;left:50%;top:50%;pointer-events:none;z-index:4}
 #aim{width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 4px #000a;transition:width .12s,height .12s,margin .12s,border-color .12s}
 #aim.crouch{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-color:var(--gold)}
@@ -600,6 +600,13 @@ body.cine>*:not(#gameCanvas):not(#cine):not(.screen):not(script){opacity:0!impor
 .acB{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}.acB>*{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:4px 6px!important;font-size:13px!important;text-align:center;text-decoration:none;box-sizing:border-box}
 @container app (max-height:460px){#mpViewAcesso{font-size:12px;line-height:1.3;padding:9px 13px;gap:5px}#mpViewAcesso h3{font-size:15px}}@container app (orientation:portrait){.acB{grid-template-columns:1fr 1fr}}
 </style>
+<style>/* quem eliminou quem: embaixo do minimapa */
+#abates{position:fixed;left:calc(10px + var(--sl));top:calc(106px + var(--st));z-index:5;display:none;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}body.playing #abates{display:flex}body.cine #abates{display:none}
+#abates div{display:flex;align-items:center;gap:6px;padding:2px 8px;border-radius:6px;background:#0a0d168c;font:800 12px/18px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #000;animation:abateM 5s ease-out both}
+#abates b{max-width:150px;overflow:hidden;text-overflow:ellipsis;color:#fff}#abates b.v{color:#ff5a4f}#abates svg{width:28px;height:20px;flex:none;color:#fff}#abates i{font-style:normal;font-size:14px}
+@keyframes abateM{0%{opacity:0;transform:translateX(-14px)}5%,88%{opacity:1;transform:none}100%{opacity:0}}
+@container app (max-width:760px) and (orientation:landscape){#abates{top:calc(92px + var(--st))}}@container app (orientation:portrait){#abates{top:calc(132px + var(--st))}}
+</style>
 <style>#mpPlayerList .listRow{padding:6px 10px;gap:6px;min-width:0}#mpPlayerList b,#mpPlayerList small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mpPlayerList .listRow>div{min-width:0}@container app (max-height:460px){#mpPlayerList{gap:4px!important}#mpPlayerList .listRow{padding:3px 8px}#mpPlayerList .listRow>div{display:flex;align-items:baseline;gap:5px}#mpPlayerList b{font-size:11px;flex:0 1 auto;min-width:0}#mpPlayerList small{font-size:9px;flex:0 2 auto;min-width:0}#mpPlayerList .tag{font-size:8px;padding:1px 5px;flex:none}#mpPlayerList .tag.ok{display:none}}</style>
 </head>
 <body class="inmenu">
@@ -611,6 +618,7 @@ body.cine>*:not(#gameCanvas):not(#cine):not(.screen):not(script){opacity:0!impor
 <div id="hurt"></div>
 <div id="aim"><i></i><i></i><i></i><i></i><i></i></div><div id="mark"></div><div id="dir"></div><div id="ring"></div><div id="power"><i></i></div>
 <div id="moedas" aria-live="polite"></div>
+<div id="abates" role="log" aria-label="Eliminações"></div>
 <div id="placarF" role="dialog" aria-labelledby="placarT"><div class="pfC"><div class="pfH"><b id="placarT"></b><button id="placarX" class="backBtn">Fechar</button></div><div id="placarL"></div></div></div>
 <div id="toast"></div>
 
@@ -1144,7 +1152,7 @@ const Economia = (() => {
         this.somar('eliminacao', PREMIOS.eliminacao);
         if (headshot) this.somar('headshot', PREMIOS.headshot);
         const v = PREMIOS.eliminacao + (headshot ? PREMIOS.headshot : 0);
-        return this.pagar(headshot ? 'headshot' : 'eliminacao', v, headshot ? 'Headshot!' : 'Eliminação');
+        return this.pagar(headshot ? 'headshot' : 'eliminacao', v, 'Eliminação');
       }
       if (acerto !== undefined && segundo - acerto <= JANELA_ASSISTENCIA) {
         this.somar('assistencia', PREMIOS.assistencia);
@@ -2414,7 +2422,7 @@ const SalaOnline = (() => {
       const pos = this.vivos().length;          // posição = vivos antes de cair
       p.alive = false; p.hp = 0;
       if (autor) autor.abates++;
-      this.enviar(null, { type: 'morte', vitima: p.id, autor: autor ? autor.id : null, autorNome: autor ? autor.nome : null, cab, pos, total: this.total, abates: p.abates });
+      this.enviar(null, { type: 'morte', vitima: p.id, autor: autor ? autor.id : null, autorNome: autor ? autor.nome : null, vitimaNome: p.nome, arma: autor ? autor.weapon : null, cab, pos, total: this.total, abates: p.abates });
     }
     /* chame em ritmo fixo. dt em segundos */
     passo(dt) {
@@ -2521,7 +2529,7 @@ const RealMP=(()=>{
     }else if(m.type==='shot_fx'){
       if(!inMatch)return;const r=remoteMeshes.get(m.from),a=remoteMeshes.get(m.alvo);if(m.from!==myId)splash(new THREE.Vector3(m.x,m.y,m.z),'dart_blaster');if(a)a.ch.dor=0.35;if(m.alvo===myId&&r){lastFoe=r;dirT=1.4;}
     }else if(m.type==='morte'){
-      if(!inMatch)return;
+      if(!inMatch)return;avisaAbate(m.autor?m.autorNome||'Jogador':'',m.arma,m.vitimaNome||(players.get(m.vitima)||{}).nome||'Jogador',m.cab);
       if(m.vitima===myId){resumo={posicao:'#'+m.pos+' / '+m.total,eliminacoes:m.abates,causa:m.autorNome||'Zona/Ambiente',status:'Eliminado'};fighters[0].hp=0;const q=m.autor&&remoteMeshes.get(m.autor);inMatch=false;endMatch(false,q||null);if(q&&fim)fim.arma=Math.max(0,q.ch.guns.findIndex(g=>g.visible));return;}
       const v=players.get(m.vitima);if(v){v.alive=false;v.hp=0;}syncRemoteMeshes([...players.values()]);
       if(m.autor===myId)elim++;if(premios)premios.eliminacao({vitima:m.vitima,autor:m.autor===myId?0:m.autor,headshot:m.cab,segundo:matchT});
@@ -2985,6 +2993,15 @@ function fechaTick(){
   golpe=(eu||feitos[feitos.length-1]).dados;endMatch(!eu);golpe=null;
 }
 
+/* aviso de eliminação: quem eliminou (branco), arma, caveira se foi headshot e eliminado (vermelho). Sem autor: zona ou saída */
+function avisaAbate(autor,arma,vitima,cabeca){
+  const c=$('abates'),e=document.createElement('div'),nome=(t,k)=>{const b=document.createElement('b');b.className=k;b.textContent=t;return b;};
+  while(c.children.length>3)c.firstChild.remove();
+  const g=ids.indexOf(arma),ico=g>=0&&document.querySelectorAll('#wbar .wslot')[g].querySelector('svg');let m;
+  if(ico)m=ico.cloneNode(true);else{m=document.createElement('i');m.textContent=autor&&arma==='granada'?'💣':'🌀';}
+  if(autor)e.append(nome(autor,''));e.append(m);if(cabeca&&autor){const k=document.createElement('i');k.textContent='💀';e.append(k);}e.append(nome(vitima,'v'));c.append(e);setTimeout(()=>e.remove(),5000);
+}
+const nomeDe=f=>f.isPlayer?SAVE.apelido||'Você':f.ch.name;
 function damage(f,dmg,owner,cabeca=false){
   if(RealMP.isActive())return; // online, a vida vem da sala
   if(f.hp<=0||over)return;
@@ -2992,6 +3009,7 @@ function damage(f,dmg,owner,cabeca=false){
   const a=Math.min(f.shield,dmg);f.shield-=a;f.hp=Math.max(0,f.hp-(dmg-a));f.flash=0.18;f.ch.dor=0.35;
   if(owner&&owner.isPlayer){score++;hitT=0.12;f.ch.stop=0.05;sfx.hit();}
   if(f.isPlayer){hurt=owner?0.5:Math.max(hurt,0.25);if(owner){lastFoe=owner;dirT=1.4;}}
+  if(f.hp<=0)avisaAbate(owner&&owner!==f?nomeDe(owner):'',owner?(golpe&&golpe.arma)||'granada':null,nomeDe(f),cabeca||!!golpe&&golpe.y>1.18);
   if(f.hp<=0&&!f.isPlayer)premiaMorte(f,owner,cabeca);
   if(ranking){if(f.hp<=0)ranking.eliminar({vitima:fighters.indexOf(f),autor:owner?fighters.indexOf(owner):null,vidaAntes:f.hpIni??0,dados:golpe});}
   else if(f.hp<=0&&f.isPlayer)endMatch(false);
@@ -3408,7 +3426,7 @@ function endMatch(won,venc){
 
 function restart(jogo=false){
   modoCPU=jogo&&SAVE.modeId==='cpu';applyStageTheme(curStage);ajustaZona();HAB.zera();novaPremiacao();
-  if(fim){const f=fim;fim=null;calaSom();CONF.some();rastro.visible=false;zoneWall.visible=zoneRing.visible=true;document.body.classList.remove('cine');resize();}golpe=null;REC.zera();
+  if(fim){const f=fim;fim=null;calaSom();CONF.some();rastro.visible=false;zoneWall.visible=zoneRing.visible=true;document.body.classList.remove('cine');resize();}golpe=null;$('abates').innerHTML='';REC.zera();
   for(const f of fighters){scene.remove(f.ch.root);for(const m of f.ch.mats)m.dispose();}
   scene.remove(me.root);me=createToyCharacter(SAVE.heroId);me.anim.facing=Math.PI;weapon=SAVE.weaponId||'dart_blaster';applyWeaponSkin(me,SAVE.weaponSkin);
   montaCenario(curStage.id);pos.set(CENA.eu[0],0,CENA.eu[1]);prev.copy(pos);me.root.position.copy(pos);vel.set(0,0,0);yaw=CENA.eu[2];pitch=-0.25;me.anim.facing=yaw+Math.PI;
@@ -3479,7 +3497,7 @@ function botStep(f){
   if(f.sai>0){f.sai-=STEP;f.vel.x=f.sx;f.vel.z=f.sz;}const ax=f.pos.x,az=f.pos.z,r=move(f.pos,f.vel);f.preso=Math.hypot(f.pos.x-ax,f.pos.z-az)<0.004?(f.preso||0)+STEP:0;if(f.preso>0.5){const g=Math.random()*6.283;f.sx=Math.sin(g)*3;f.sz=Math.cos(g)*3;f.sai=0.35;f.preso=0;f.pathT=0;}f.ground=r.ground;if(r.wall&&r.ground){f.pathT=0;f.side*=-1;}
 }
 const nums=Array.from({length:14},()=>{const el=document.createElement('div');el.className='dmg';document.body.appendChild(el);return{el,at:new THREE.Vector3(),t:0,dmg:0,f:null};}),SCREEN=new THREE.Vector3();let numI=0;
-function showDamage(f,dmg,part,p){let n=nums.find(n=>n.f===f&&n.t>0.6&&n.part===part);if(!n){n=nums[numI++%nums.length];n.f=f;n.part=part;n.dmg=0;n.at.copy(p);}n.dmg+=dmg;n.t=0.75;n.el.textContent=part+' -'+n.dmg;n.el.className=part==='HEADSHOT'?'dmg hs':'dmg';n.el.style.display='block';}
+function showDamage(f,dmg,part,p){let n=nums.find(n=>n.f===f&&n.t>0.6&&n.part===part);if(!n){n=nums[numI++%nums.length];n.f=f;n.part=part;n.dmg=0;n.at.copy(p);}n.dmg+=dmg;n.t=0.75;n.el.textContent=n.dmg;n.el.className=part==='HEADSHOT'?'dmg hs':part==='PERNA'?'dmg':'dmg corpo';n.el.style.display='block';}
 function drawDamage(dt){const cw=LW(),ch=LH();for(const n of nums){if(n.t<=0)continue;n.t-=dt;SCREEN.copy(n.at);SCREEN.y+=0.3+(0.75-n.t);SCREEN.project(camera);if(n.t<=0||SCREEN.z>1){n.t=0;n.el.style.display='none';continue;}n.el.style.transform=`translate(${(SCREEN.x+1)*cw/2}px,${(1-SCREEN.y)*ch/2}px) translateX(-50%)`;}}
 function worldStep(){
   for(const f of fighters)f.hpIni=f.hp;zoneStep();itensStep();if(modoCPU){HAB.passo();vivosN=miramJ=0;for(const f of fighters)if(f.hp>0){vivosN++;if(f.foe===fighters[0]&&f.lost<1)miramJ++;}}
@@ -3488,7 +3506,7 @@ function worldStep(){
     for(const b of solids){const h=rayBox(q.m.position,n,b,len,0.04);if(h<t){t=h;hit=!b.ar;if(b.ar)q.life=0;}}
     for(const f of fighters){if(f===q.owner||f.hp<=0||(f.isPlayer&&rollT>0.08))continue;const h=rayBox(q.m.position,n,boxOf(f),len,0.08);if(h<=t&&h<len){t=h;tgt=f;hit=true;}}
     q.m.position.addScaledVector(n,t);
-    if(hit){splash(q.m.position,q.kind);if(tgt){let d=q.dmg,cab=false;if(q.owner.isPlayer&&!over){const h=q.m.position.y-tgt.pos.y,pt=h>1.18?'HEADSHOT':h>0.6?'PEITO':'PERNA';if(pt==='HEADSHOT'){cab=true;d=Math.round(d*1.5);}showDamage(tgt,d,pt,q.m.position);const bi=fighters.indexOf(tgt)-1;if(bi>=0)NetEngine.reportShot(bi,q.m.position.x,q.m.position.y,q.m.position.z);}golpe={ev:q.rec,alvo:tgt,y:q.m.position.y-tgt.pos.y};damage(tgt,d,q.owner,cab);golpe=null;}q.life=0;}
+    if(hit){splash(q.m.position,q.kind);if(tgt){let d=q.dmg,cab=false;if(q.owner.isPlayer&&!over){const h=q.m.position.y-tgt.pos.y,pt=h>1.18?'HEADSHOT':h>0.6?'PEITO':'PERNA';if(pt==='HEADSHOT'){cab=true;d=Math.round(d*1.5);}showDamage(tgt,d,pt,q.m.position);const bi=fighters.indexOf(tgt)-1;if(bi>=0)NetEngine.reportShot(bi,q.m.position.x,q.m.position.y,q.m.position.z);}golpe={arma:q.kind,ev:q.rec,alvo:tgt,y:q.m.position.y-tgt.pos.y};damage(tgt,d,q.owner,cab);golpe=null;}q.life=0;}
     if(q.life<=0){q.m.visible=false;if(q.rec){q.rec.t1=REC.t;q.rec=null;}}
   }
   if(!over)lancaStep();fechaTick();

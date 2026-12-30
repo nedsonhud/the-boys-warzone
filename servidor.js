@@ -86,7 +86,7 @@ const SalaOnline = (() => {
       const pos = this.vivos().length;          // posição = vivos antes de cair
       p.alive = false; p.hp = 0;
       if (autor) autor.abates++;
-      this.enviar(null, { type: 'morte', vitima: p.id, autor: autor ? autor.id : null, autorNome: autor ? autor.nome : null, cab, pos, total: this.total, abates: p.abates });
+      this.enviar(null, { type: 'morte', vitima: p.id, autor: autor ? autor.id : null, autorNome: autor ? autor.nome : null, vitimaNome: p.nome, arma: autor ? autor.weapon : null, cab, pos, total: this.total, abates: p.abates });
     }
     /* chame em ritmo fixo. dt em segundos */
     passo(dt) {
