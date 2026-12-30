@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 /* =====================================================================
-   sala.js: regras de uma sala online de até 4 jogadores
+   sala.js: regras de uma sala online (4 jogadores no Claude, 8 no servidor)
    Módulo puro. No Claude, roda no celular do anfitrião; hospedado, roda no
    servidor. Os clientes mandam posição e tiros; vida, zona e vencedor são
    decididos só aqui.
@@ -20,8 +20,8 @@ const SalaOnline = (() => {
 
   class Sala {
     /* enviar(id, mensagem): id null manda para todos */
-    constructor({ codigo, enviar }) {
-      Object.assign(this, { codigo, enviar, jogadores: new Map(), anfitriao: null, jogando: false, t: 0, fase: 'solar', acZona: 0, total: 0 });
+    constructor({ codigo, enviar, max = MAX }) {
+      Object.assign(this, { codigo, enviar, max, jogadores: new Map(), anfitriao: null, jogando: false, t: 0, fase: 'solar', acZona: 0, total: 0 });
     }
     publico(p) {
       return { id: p.id, hero: p.hero, nome: p.nome, x: c2(p.x), y: c2(p.y), z: c2(p.z), yaw: c2(p.yaw), crouch: p.crouch, weapon: p.weapon, n: p.n, ay: c2(p.ay), el: c2(p.el), hp: Math.ceil(p.hp), shield: 0, alive: p.alive, score: p.score };
@@ -31,7 +31,7 @@ const SalaOnline = (() => {
 
     entrar(id, { hero, nome } = {}) {
       if (this.jogadores.has(id)) return true;
-      if (this.jogadores.size >= MAX) { this.enviar(id, { type: 'error', code: 'ROOM_FULL' }); return false; }
+      if (this.jogadores.size >= this.max) { this.enviar(id, { type: 'error', code: 'ROOM_FULL' }); return false; }
       if (this.jogando) { this.enviar(id, { type: 'error', code: 'IN_MATCH' }); return false; }
       this.jogadores.set(id, { id, hero: heroi(hero), nome: apelido(nome) || 'Jogador ' + (this.jogadores.size + 1), x: 0, y: 0, z: 0, yaw: 0, ay: 0, el: 0, crouch: false, weapon: 'dart_blaster', n: 0, hp: VIDA, alive: true, score: 0, cota: 0, abates: 0 });
       this.anfitriao = this.anfitriao || id;
@@ -121,6 +121,7 @@ const SalaOnline = (() => {
 })();
 const { Sala } = SalaOnline;
 const PORTA = process.env.PORT || 3000;
+const MAX_SALA = 8;   // se mudar aqui, mude também LIMITE no index.html
 const pagina = fs.readFileSync(path.join(__dirname, 'index.html'));
 const salas = new Map(), LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const codigoNovo = () => { let c; do c = Array.from(crypto.randomBytes(5), b => LETRAS[b % LETRAS.length]).join(''); while (salas.has(c)); return c; };
@@ -177,7 +178,7 @@ function trata(c, m) {
   if (m.type === 'create_room') {
     larga(c); if (salas.size >= 500) return c.manda({ type: 'error', code: 'SERVER_FULL' });
     const g = { codigo: codigoNovo(), membros: new Map() };
-    g.sala = new Sala({ codigo: g.codigo, enviar: (id, x) => { if (id === null) g.membros.forEach(k => k.manda(x)); else g.membros.get(id)?.manda(x); } });
+    g.sala = new Sala({ codigo: g.codigo, max: MAX_SALA, enviar: (id, x) => { if (id === null) g.membros.forEach(k => k.manda(x)); else g.membros.get(id)?.manda(x); } });
     salas.set(g.codigo, g); entra(c, g, m);
   } else if (m.type === 'join_room') {
     larga(c); const g = salas.get(String(m.roomId || '').toUpperCase());
